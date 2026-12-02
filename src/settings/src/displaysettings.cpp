@@ -15,6 +15,7 @@
 static const QString KeyBrightness    = "/system/osso/dsm/display/display_brightness";
 static const QString KeyMaxBrightness = "/system/osso/dsm/display/max_display_brightness_levels";
 static const QString KeyLowPowerMode  = "/system/osso/dsm/display/use_low_power_mode";
+static const QString KeyLpmBrightness = "/system/osso/dsm/display/display_brightness_lpm";
 static const QString KeyAlsEnabled    = "/system/osso/dsm/display/als_enabled";
 
 DisplaySettings::DisplaySettings(QObject *parent) : QObject(parent), m_mce(new MceConfig(this))
@@ -38,6 +39,12 @@ DisplaySettings::DisplaySettings(QObject *parent) : QObject(parent), m_mce(new M
             emit lowPowerModeEnabledChanged();
         }
     });
+    m_mce->get(KeyLpmBrightness, [this](const QVariant &v) {
+        if (v.isValid() && m_lowPowerModeBrightness != v.toInt()) {
+            m_lowPowerModeBrightness = v.toInt();
+            emit lowPowerModeBrightnessChanged();
+        }
+    });
     m_mce->get(KeyAlsEnabled, [this](const QVariant &v) {
         if (v.isValid() && m_ambientLightSensorEnabled != v.toBool()) {
             m_ambientLightSensorEnabled = v.toBool();
@@ -53,6 +60,8 @@ DisplaySettings::DisplaySettings(QObject *parent) : QObject(parent), m_mce(new M
             m_maximumBrightness = v.toInt(); emit maximumBrightnessChanged();
         } else if (key == KeyLowPowerMode && m_lowPowerModeEnabled != v.toBool()) {
             m_lowPowerModeEnabled = v.toBool(); emit lowPowerModeEnabledChanged();
+        } else if (key == KeyLpmBrightness && m_lowPowerModeBrightness != v.toInt()) {
+            m_lowPowerModeBrightness = v.toInt(); emit lowPowerModeBrightnessChanged();
         } else if (key == KeyAlsEnabled && m_ambientLightSensorEnabled != v.toBool()) {
             m_ambientLightSensorEnabled = v.toBool(); emit ambientLightSensorEnabledChanged();
         }
@@ -75,6 +84,15 @@ void DisplaySettings::setLowPowerModeEnabled(bool enabled)
     m_lowPowerModeEnabled = enabled;
     m_mce->set(KeyLowPowerMode, enabled);
     emit lowPowerModeEnabledChanged();
+}
+
+void DisplaySettings::setLowPowerModeBrightness(int value)
+{
+    if (m_lowPowerModeBrightness == value)
+        return;
+    m_lowPowerModeBrightness = value;
+    m_mce->set(KeyLpmBrightness, value);
+    emit lowPowerModeBrightnessChanged();
 }
 
 void DisplaySettings::setAmbientLightSensorEnabled(bool enabled)
