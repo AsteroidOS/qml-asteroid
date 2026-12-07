@@ -104,6 +104,54 @@ ListRow {
     property int value: 0
 
     /*!
+        \qmlproperty bool IntSelector::debounce
+        Whether \l value waits for the user to settle. Default is false.
+
+        The control shows every step the finger or a button makes, while
+        \l value follows once the user stops for \l debounceInterval, and
+        at once when a drag ends. A page whose setting is costly to write
+        can then bind to \l value directly.
+    */
+    property bool debounce: false
+
+    /*!
+        \qmlproperty int IntSelector::debounceInterval
+        How long the control waits for a further step before it publishes
+        \l value, in ms. Default is 200.
+    */
+    property int debounceInterval: 200
+
+    /*!
+        \qmlproperty int IntSelector::liveValue
+        The value on screen, which leads \l value while a debounced change
+        is pending.
+    */
+    property int liveValue: value
+
+    onValueChanged: if (!debounceTimer.running) liveValue = value
+
+    onLiveValueChanged: {
+        if (!debounce)
+            value = liveValue
+        else if (liveValue !== value)
+            debounceTimer.restart()
+    }
+
+    /*! Publishes the value on screen as \l value without waiting. */
+    function publish() {
+        debounceTimer.stop()
+        value = liveValue
+    }
+
+    Timer {
+        id: debounceTimer
+        interval: debounceInterval
+        onTriggered: value = liveValue
+    }
+
+    Component.onDestruction: if (debounceTimer.running) value = liveValue
+
+    /*!
         \qmlproperty bool IntSelector::valueLabelVisible
         Whether the value label and indicator are shown. Default is true.
     */
@@ -140,7 +188,7 @@ ListRow {
 
         Rectangle {
             id: indicator
-            property real fraction: max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0
+            property real fraction: max > min ? Math.max(0, Math.min(1, (liveValue - min) / (max - min))) : 0
             width: track.width * fraction
             height: parent.height
             color: dragArea.tracking ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(0, 0, 0, 0.4)
@@ -175,8 +223,8 @@ ListRow {
             }
             width: iconSize
             height: iconSize
-            opacity: value <= min ? 0.3 : 1.0
-            onClicked: value = Math.max(min, value - stepSize)
+            opacity: liveValue <= min ? 0.3 : 1.0
+            onClicked: liveValue = Math.max(min, liveValue - stepSize)
         }
 
         IconButton {
@@ -189,13 +237,13 @@ ListRow {
             }
             width: iconSize
             height: iconSize
-            opacity: value >= max ? 0.3 : 1.0
-            onClicked: value = Math.min(max, value + stepSize)
+            opacity: liveValue >= max ? 0.3 : 1.0
+            onClicked: liveValue = Math.min(max, liveValue + stepSize)
         }
 
         Label {
             anchors.centerIn: parent
-            text: value + unitMarker
+            text: liveValue + unitMarker
             font {
                 pixelSize: dragArea.tracking ? labelFontSize * 1.4 : labelFontSize * 1.1
                 family: "Noto Sans SemiCondensed"
@@ -243,6 +291,7 @@ ListRow {
             onReleased: {
                 preventStealing = false
                 tracking = false
+                publish()
             }
 
             onPressAndHold: {
@@ -254,12 +303,13 @@ ListRow {
             onCanceled: {
                 preventStealing = false
                 tracking = false
+                publish()
             }
 
             function updateValue(mx) {
                 var halfPill = track.height / 2
                 var f = Math.max(0, Math.min(1, (mx - halfPill) / Math.max(1, track.width - track.height)))
-                value = Math.max(min, Math.min(max, Math.round((min + f * (max - min)) / stepSize) * stepSize))
+                liveValue = Math.max(min, Math.min(max, Math.round((min + f * (max - min)) / stepSize) * stepSize))
             }
         }
     }
