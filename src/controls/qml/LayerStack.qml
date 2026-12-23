@@ -183,7 +183,8 @@ Item {
     BorderGestureArea {
         id: gestureArea
         anchors.fill: parent
-        enabled: layers.length > 0
+        // This area is above the keyboard and would take the keys at the left edge
+        enabled: layers.length > 0 && !Qt.inputMethod.visible
         acceptsRight: true
 
         property real swipeThreshold: 0.15

@@ -30,9 +30,16 @@
 #include "application_p.h"
 #include "gesturesextension.h"
 
+#include <QGuiApplication>
+#include <QInputMethod>
+
 Application_p::Application_p() : QQuickItem()
 {
     m_overridesSystemGestures = false;
+
+    // A swipe over the keys would close the app while the user types
+    connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged,
+            this, &Application_p::applyOverrideToCompositor);
 }
 
 Application_p::~Application_p() = default;
@@ -69,6 +76,8 @@ void Application_p::applyOverrideToCompositor()
     if (!m_gestureSurface)
         m_gestureSurface.reset(GestureSurface::forWindow(win));
 
-    if (m_gestureSurface)
-        m_gestureSurface->set_overrides_system_gestures(m_overridesSystemGestures ? 1 : 0);
+    if (m_gestureSurface) {
+        const bool overrides = m_overridesSystemGestures || QGuiApplication::inputMethod()->isVisible();
+        m_gestureSurface->set_overrides_system_gestures(overrides ? 1 : 0);
+    }
 }
